@@ -192,7 +192,16 @@ function Ready({ onReady }) {
   return null;
 }
 
-export default function Scene({ onReady, active }) {
+function ContextLoss({ onUnavailable }) {
+  const canvas = useThree((state) => state.gl.domElement);
+  useEffect(() => {
+    canvas.addEventListener('webglcontextlost', onUnavailable);
+    return () => canvas.removeEventListener('webglcontextlost', onUnavailable);
+  }, [canvas, onUnavailable]);
+  return null;
+}
+
+export default function Scene({ onReady, onUnavailable, active }) {
   const [dpr, setDpr] = useState(() => Math.min(window.devicePixelRatio || 1, 2));
   const mobile = useMemo(() => matchMedia('(max-width: 760px)').matches, []);
 
@@ -205,6 +214,7 @@ export default function Scene({ onReady, active }) {
       onCreated={({ gl }) => { gl.setClearColor(0x000000, 0); gl.toneMapping = THREE.ACESFilmicToneMapping; }}
       aria-hidden="true"
     >
+      <ContextLoss onUnavailable={onUnavailable} />
       <PerformanceMonitor onDecline={() => setDpr(1)} />
       <ambientLight intensity={0.6} />
       <pointLight position={[0, 4, 3]} intensity={60} color="#ffffff" />

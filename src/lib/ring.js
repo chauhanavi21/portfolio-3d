@@ -25,15 +25,16 @@ export const ring = {
 // Raycast helper, installed by the scene once it exists. Returns the card index under a screen point, or -1.
 export const picker = { pick: () => -1 };
 
-export function goto(i) {
+export function goto(i, { animate = true } = {}) {
   const d = mod(i * STEP - ring.rot + Math.PI, TAU) - Math.PI; // the short way round
-  ring.target = ring.rot + d;
+  if (!animate) ring.rot += d;
+  ring.target = animate ? ring.rot + d : null;
   ring.vel = 0;
   ring.snap = false;
   ring.touched = true;
 }
 export const frontIndex = () => mod(Math.round(ring.rot / STEP), N);
-export const nudge = (dir) => goto(mod(frontIndex() + dir, N));
+export const nudge = (dir, options) => goto(mod(frontIndex() + dir, N), options);
 
 export function updateRing(dt, reduced) {
   if (ring.dragging) return;

@@ -12,7 +12,7 @@ export function scrollToSel(sel) {
   const el = document.querySelector(sel);
   if (!el) return;
   if (lenis) lenis.scrollTo(el, { offset: -56, duration: 1.4 });
-  else el.scrollIntoView({ behavior: 'smooth' });
+  else el.scrollIntoView();
 }
 export const stopScroll = () => lenis?.stop();
 export const startScroll = () => lenis?.start();

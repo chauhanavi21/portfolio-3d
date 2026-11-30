@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
+    "test:browser": "npm run build && node --test scripts/portfolio.test.mjs",
     "images": "node scripts/prepare-images.mjs"
   },
   "dependencies": {

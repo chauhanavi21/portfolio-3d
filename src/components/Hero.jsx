@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { profile, projects } from '../data';
-import { ring, picker, nudge, goto, N, mod } from '../lib/ring';
+import { ring, picker, nudge, goto, N, frontIndex } from '../lib/ring';
 import { useStore, openProject } from '../store';
 import { scrollToSel } from '../lib/scroll';
 
@@ -10,11 +10,27 @@ const Arrow = ({ d = 'right' }) => (
   </svg>
 );
 
-/** Pointer drag + flick + wheel + keys, all feeding the shared ring state. */
-function useRingControls(layer) {
+function stepProject(direction, interactive) {
+  nudge(direction, { animate: interactive });
+  if (!interactive) useStore.setState({ focus: frontIndex() });
+}
+
+/** Drag, flick and scroll the actual 3D cards when they are available. */
+function useRingControls(layer, interactive) {
+  useEffect(() => {
+    const key = (e) => {
+      if (useStore.getState().open) return;
+      if (e.target.closest('input,textarea,select')) return;
+      if (e.key === 'ArrowRight') stepProject(1, interactive);
+      else if (e.key === 'ArrowLeft') stepProject(-1, interactive);
+    };
+    addEventListener('keydown', key);
+    return () => removeEventListener('keydown', key);
+  }, [interactive]);
+
   useEffect(() => {
     const el = layer.current;
-    if (!el) return;
+    if (!interactive || !el) return;
     let id = null, startX = 0, startY = 0, lastX = 0, lastT = 0, moved = false, vx = 0, axis = null;
     const sens = () => (Math.PI * 2) / N / Math.max(150, Math.min(innerWidth * 0.22, 300)); // radians per pixel: ~one card per swipe
 
@@ -50,8 +66,7 @@ function useRingControls(layer) {
       } else if (axis !== 'y') { // a tap: pick whichever card is under the finger
         const hit = picker.pick(e.clientX, e.clientY);
         if (hit === -1) return;
-        const front = mod(Math.round(ring.rot / ((Math.PI * 2) / N)), N);
-        if (hit === front) openProject(projects[hit].slug); else goto(hit);
+        if (hit === frontIndex()) openProject(projects[hit].slug); else goto(hit);
       }
     };
     const cancel = () => { id = null; ring.dragging = false; ring.snap = true; el.classList.remove('grabbing'); };
@@ -60,13 +75,6 @@ function useRingControls(layer) {
     const wheel = (e) => { // sideways trackpad swipes spin the ring; vertical wheel still scrolls the page
       if (Math.abs(e.deltaX) > Math.abs(e.deltaY) * 1.4) { e.preventDefault(); ring.touched = true; ring.target = null; ring.rot += e.deltaX * 0.0016; ring.vel = 0; ring.snap = true; }
     };
-    const key = (e) => {
-      if (useStore.getState().open) return;
-      if (e.target.closest('input,textarea,select')) return;
-      if (e.key === 'ArrowRight') { nudge(1); }
-      else if (e.key === 'ArrowLeft') { nudge(-1); }
-    };
-
     el.addEventListener('pointerdown', down);
     el.addEventListener('pointermove', move);
     el.addEventListener('pointermove', hover);
@@ -74,28 +82,31 @@ function useRingControls(layer) {
     el.addEventListener('pointercancel', cancel);
     el.addEventListener('pointerleave', leave);
     el.addEventListener('wheel', wheel, { passive: false });
-    addEventListener('keydown', key);
     return () => {
       el.removeEventListener('pointerdown', down); el.removeEventListener('pointermove', move); el.removeEventListener('pointermove', hover);
       el.removeEventListener('pointerup', up); el.removeEventListener('pointercancel', cancel); el.removeEventListener('pointerleave', leave);
-      el.removeEventListener('wheel', wheel); removeEventListener('keydown', key);
+      el.removeEventListener('wheel', wheel);
+      if (id !== null) cancel();
+      ring.hover = false;
     };
-  }, [layer]);
+  }, [layer, interactive]);
 }
 
-export default function Hero() {
+export default function Hero({ interactive }) {
   const layer = useRef();
   const focus = useStore((s) => s.focus);
   const p = projects[focus];
   const [hint, setHint] = useState(true);
-  useRingControls(layer);
+  useRingControls(layer, interactive);
 
   useEffect(() => {
+    const el = layer.current;
+    if (!interactive || !el) return;
     const off = () => setHint(false);
     const t = setTimeout(off, 9000);
-    layer.current?.addEventListener('pointerdown', off, { once: true });
-    return () => clearTimeout(t);
-  }, []);
+    el.addEventListener('pointerdown', off, { once: true });
+    return () => { clearTimeout(t); el.removeEventListener('pointerdown', off); };
+  }, [interactive]);
   useEffect(() => { if (focus !== 0) setHint(false); }, [focus]);
 
   return (
@@ -108,30 +119,33 @@ export default function Hero() {
         </h1>
         <p className="tag">{profile.intro}</p>
       </div>
-
-      <div
-        ref={layer}
-        className="drag-layer"
-        role="group"
-        aria-roledescription="carousel"
-        aria-label="Project carousel. Use the previous and next buttons or the left and right arrow keys."
-      />
-      <div className={`hint ${hint ? '' : 'gone'}`} aria-hidden="true">
-        <Arrow d="left" /> drag to spin · tap a card <Arrow />
+      <div className={`hero-preview${interactive ? ' is-hidden' : ''}`} aria-hidden="true">
+        <img src={p.image.cover.thumb} alt="" width="800" height="500" fetchPriority={interactive ? 'low' : 'high'} decoding="async" />
       </div>
+
+      {interactive && (
+        <>
+          <div ref={layer} className="drag-layer" aria-hidden="true" />
+          <div className={`hint ${hint ? '' : 'gone'}`} aria-hidden="true">
+            <Arrow d="left" /> drag to spin · tap a card <Arrow />
+          </div>
+        </>
+      )}
 
       <div className="hero-bottom">
         <div className="focus-card" aria-live="polite">
           <div className="k">{p.kicker}</div>
           <h2>{p.title}</h2>
           <p>{p.summary}</p>
-          <button className="cta" onClick={() => openProject(p.slug)}>Open case study <Arrow /></button>
+          <div className="hero-actions">
+            <button className="cta" onClick={() => openProject(p.slug)}>Open case study <Arrow /></button>
+            <a href="#work" className="cta ghost" onClick={(e) => { e.preventDefault(); scrollToSel('#work'); }}>Browse projects</a>
+          </div>
         </div>
-        <div className="ring-ctl">
-          <button className="round" onClick={() => nudge(-1)} aria-label="Previous project"><Arrow d="left" /></button>
+        <div className="ring-ctl" role="group" aria-label="Project carousel">
+          <button className="round" onClick={() => stepProject(-1, interactive)} aria-label="Previous project"><Arrow d="left" /></button>
           <div className="count"><b>{String(focus + 1).padStart(2, '0')}</b> / {String(N).padStart(2, '0')}</div>
-          <button className="round" onClick={() => nudge(1)} aria-label="Next project"><Arrow /></button>
-          <button className="round" onClick={() => scrollToSel('#work')} aria-label="Scroll to all projects" style={{ transform: 'rotate(90deg)' }}><Arrow /></button>
+          <button className="round" onClick={() => stepProject(1, interactive)} aria-label="Next project"><Arrow /></button>
         </div>
       </div>
     </header>

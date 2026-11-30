@@ -17,6 +17,8 @@ npm run preview    # serve the build
 
 Deep links work: `/#/p/halo` opens the HALO case study directly.
 
+Run `npm run test:browser` to build the site and check it in Chrome. Set `CHROME_PATH` when using a custom browser executable.
+
 ## How it works
 
 | Piece | What it does |
@@ -43,7 +45,7 @@ Deep links work: `/#/p/halo` opens the HALO case study directly.
 - `prefers-reduced-motion` stops the idle spin, floating shapes, parallax, smooth scrolling and page transitions.
 - Previous and next buttons and the arrow keys do everything dragging does.
 - The case study is a modal dialog: focus moves in, is trapped while open, and returns to the card on close. The page behind it is inert.
-- If WebGL is unavailable the 3D layer is skipped and the project grid still works.
+- The project grid, case studies and carousel buttons work from the first render. A project thumbnail fills the hero while WebGL starts and stays available if the scene cannot load.
 - 3D rendering lowers its pixel ratio automatically on slow devices.
 
 ## Honest notes about the images
