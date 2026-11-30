@@ -46,6 +46,7 @@ Run `npm run test:browser` to build the site and check it in Chrome. Set `CHROME
 - Previous and next buttons and the arrow keys do everything dragging does.
 - The case study is a modal dialog: focus moves in, is trapped while open, and returns to the card on close. The page behind it is inert.
 - The project grid, case studies and carousel buttons work from the first render. A project thumbnail fills the hero while WebGL starts and stays available if the scene cannot load.
+- The 3D scene starts when the hero is visible. It pauses while the hero is offscreen, the tab is hidden, or a case study is open, then resumes at the same selection.
 - 3D rendering lowers its pixel ratio automatically on slow devices.
 
 ## Honest notes about the images

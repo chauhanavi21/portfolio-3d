@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
+import { setTimeout as delay } from 'node:timers/promises';
 import puppeteer from 'puppeteer-core';
 import { preview } from 'vite';
 
@@ -85,4 +86,81 @@ test('a phone without WebGL keeps the thumbnail, arrows and direct case study li
   await page.goto(`${origin}/#/p/halo`);
   await page.waitForSelector('[role="dialog"][aria-label="HALO case study"]');
   assert.deepEqual(sceneRequests, []);
+});
+
+test('opening a direct case study delays the scene until the visitor returns to the hero', async (t) => {
+  const page = await pageFor(t);
+  const requests = [];
+  page.on('request', (request) => { if (sceneRequest(request)) requests.push(request.url()); });
+  await page.goto(`${origin}/#/p/halo`, { waitUntil: 'domcontentloaded' });
+  const dialog = '[role="dialog"][aria-label="HALO case study"]';
+  await page.waitForSelector(dialog);
+  await page.$eval(`${dialog} .cs-hero img`, (image) => image.decode());
+  assert.deepEqual(requests, []);
+  await page.keyboard.press('Escape');
+  await page.waitForSelector(dialog, { hidden: true });
+  await page.waitForSelector('.stage.is-ready');
+  assert.equal(requests.length, 1);
+});
+
+test('3D drawing pauses outside the hero, in a hidden tab and behind a case study', async (t) => {
+  const page = await pageFor(t, phone);
+  await page.evaluateOnNewDocument(() => {
+    window.portfolioDrawCalls = 0;
+    const prototype = WebGL2RenderingContext.prototype;
+    const draw = prototype.drawElements;
+    prototype.drawElements = function (...args) {
+      window.portfolioDrawCalls++;
+      return draw.apply(this, args);
+    };
+  });
+  const draws = () => page.evaluate(() => window.portfolioDrawCalls);
+  const resumed = (count) => page.waitForFunction((previous) => window.portfolioDrawCalls > previous, {}, count);
+  const paused = async () => {
+    await delay(120);
+    const count = await draws();
+    await delay(250);
+    assert.equal(await draws(), count);
+    return count;
+  };
+
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.stage.is-ready');
+  await resumed(await draws());
+
+  await page.$eval('#work', (work) => work.scrollIntoView());
+  await page.waitForSelector('.stage.is-ready', { hidden: true });
+  const offscreen = await paused();
+  assert.ok(await page.$('.stage canvas'));
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.waitForSelector('.stage.is-ready');
+  await resumed(offscreen);
+
+  await page.evaluate(() => {
+    Object.defineProperty(document, 'hidden', { configurable: true, value: true });
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  const hidden = await paused();
+  await page.evaluate(() => {
+    delete document.hidden;
+    document.dispatchEvent(new Event('visibilitychange'));
+  });
+  await resumed(hidden);
+
+  await page.click('.focus-card button');
+  await page.waitForSelector('[role="dialog"]');
+  const modal = await paused();
+  await page.keyboard.press('Escape');
+  await page.waitForSelector('[role="dialog"]', { hidden: true });
+  await resumed(modal);
+
+  const before = await page.$eval('.count b', (count) => count.textContent);
+  await page.click('.ring-ctl button[aria-label="Next project"]');
+  await page.waitForFunction((count) => document.querySelector('.count b').textContent !== count, {}, before);
+
+  await page.$eval('.stage canvas', (canvas) => {
+    canvas.getContext('webgl2').getExtension('WEBGL_lose_context').loseContext();
+  });
+  await page.waitForSelector('.stage', { hidden: true });
+  assert.ok(await page.$('.hero-preview:not(.is-hidden)'));
 });

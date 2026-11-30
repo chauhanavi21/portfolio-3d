@@ -16,8 +16,9 @@ function stepProject(direction, interactive) {
 }
 
 /** Drag, flick and scroll the actual 3D cards when they are available. */
-function useRingControls(layer, interactive) {
+function useRingControls(layer, interactive, visible) {
   useEffect(() => {
+    if (!visible) return;
     const key = (e) => {
       if (useStore.getState().open) return;
       if (e.target.closest('input,textarea,select')) return;
@@ -26,7 +27,7 @@ function useRingControls(layer, interactive) {
     };
     addEventListener('keydown', key);
     return () => removeEventListener('keydown', key);
-  }, [interactive]);
+  }, [interactive, visible]);
 
   useEffect(() => {
     const el = layer.current;
@@ -92,12 +93,12 @@ function useRingControls(layer, interactive) {
   }, [layer, interactive]);
 }
 
-export default function Hero({ interactive }) {
+export default function Hero({ heroRef, interactive, visible }) {
   const layer = useRef();
   const focus = useStore((s) => s.focus);
   const p = projects[focus];
   const [hint, setHint] = useState(true);
-  useRingControls(layer, interactive);
+  useRingControls(layer, interactive, visible);
 
   useEffect(() => {
     const el = layer.current;
@@ -110,7 +111,7 @@ export default function Hero({ interactive }) {
   useEffect(() => { if (focus !== 0) setHint(false); }, [focus]);
 
   return (
-    <header className="hero" id="top" style={{ '--a': p.accent }}>
+    <header ref={heroRef} className="hero" id="top" style={{ '--a': p.accent }}>
       <div className="hero-top">
         <p className="eyebrow">{profile.role} · {profile.location}</p>
         <h1>

@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Image as DreiImage, RoundedBox, Stars, Float, PerformanceMonitor, Environment, Lightformer } from '@react-three/drei';
+import { Image as DreiImage, RoundedBox, Stars, Float, PerformanceMonitor, Environment, Lightformer, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { projects } from '../data';
 import { STEP, ring, updateRing, picker, frontIndex } from '../lib/ring';
@@ -11,6 +11,7 @@ const CARD_H = CARD_W * 0.625;
 // radius grows with the number of cards so the gap between neighbours stays constant (chord = card width + gap)
 const GAP = 0.9;
 const R = Math.max(6.4, ((CARD_W + GAP) * projects.length) / (Math.PI * 2));
+const thumbnailUrls = projects.map((project) => project.image.cover.thumb);
 
 const reducedMotion = () => typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -29,7 +30,7 @@ function glowTexture() {
   return t;
 }
 
-function Card({ project, i }) {
+function Card({ project, texture, i }) {
   const group = useRef();
   const img = useRef();
   const frame = useRef();
@@ -63,7 +64,7 @@ function Card({ project, i }) {
       </RoundedBox>
       <DreiImage
         ref={img}
-        url={project.image.cover.thumb}
+        texture={texture}
         scale={[CARD_W, CARD_H]}
         radius={0.05}
         position={[0, 0, 0.026]}
@@ -75,6 +76,15 @@ function Card({ project, i }) {
         <planeGeometry args={[CARD_W + 0.2, CARD_H + 0.2]} />
         <meshBasicMaterial transparent opacity={0} depthWrite={false} />
       </mesh>
+    </group>
+  );
+}
+
+function ProjectCards() {
+  const textures = useTexture(thumbnailUrls);
+  return (
+    <group>
+      {projects.map((project, i) => <Card key={project.slug} project={project} texture={textures[i]} i={i} />)}
     </group>
   );
 }
@@ -230,9 +240,7 @@ export default function Scene({ onReady, onUnavailable, active }) {
       <Suspense fallback={null}>
         <Shapes />
         <Floor />
-        <group>
-          {projects.map((p, i) => <Card key={p.slug} project={p} i={i} />)}
-        </group>
+        <ProjectCards />
         <Ready onReady={onReady} />
       </Suspense>
       <Rig />
