@@ -2,7 +2,6 @@ import { useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
 import { projects, categories } from '../data';
 import { openProject } from '../store';
-import Reveal from './Reveal';
 
 /** Card that tilts in 3D toward the pointer. Touch devices skip the tilt and keep the lift on press. */
 function Card({ p }) {
@@ -48,17 +47,17 @@ export default function Grid() {
   const list = filter === 'All' ? projects : projects.filter((p) => p.cats.includes(filter));
   return (
     <section className="wrap" id="work" aria-labelledby="work-h">
-      <Reveal className="sec-head">
+      <div className="sec-head">
         <h2 id="work-h">Every project, up close.</h2>
         <p>Real apps I designed, built and tested. Open any card for the story, how it works, the numbers I measured and screenshots.</p>
-      </Reveal>
+      </div>
       <div className="chips" role="group" aria-label="Filter projects">
         {categories.map((c) => (
           <button key={c} className="chip" aria-pressed={filter === c} onClick={() => setFilter(c)}>{c}</button>
         ))}
       </div>
       <motion.div className="grid" layout>
-        <AnimatePresence mode="popLayout">
+        <AnimatePresence initial={false} mode="popLayout">
           {list.map((p) => (
             <motion.div
               key={p.slug}

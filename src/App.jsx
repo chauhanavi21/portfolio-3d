@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { profile, projects, stats, skills } from './data';
 import { useStore, syncFromHash } from './store';
 import { ring } from './lib/ring';
@@ -8,13 +8,15 @@ import Grid from './components/Grid';
 import Reel from './components/Reel';
 import CaseStudy from './components/CaseStudy';
 import Reveal from './components/Reveal';
+import SceneBoundary from './components/SceneBoundary';
 
 const Scene = lazy(() => import('./components/Scene'));
 
 function webglOK() {
   try {
-    const c = document.createElement('canvas');
-    return !!(window.WebGL2RenderingContext && (c.getContext('webgl2') || c.getContext('webgl')));
+    const context = document.createElement('canvas').getContext('webgl2');
+    context?.getExtension('WEBGL_lose_context')?.loseContext();
+    return Boolean(context);
   } catch { return false; }
 }
 
@@ -70,11 +72,13 @@ function Contact() {
 }
 
 export default function App() {
-  const [ready, setReady] = useState(false);
+  const [scene, setScene] = useState('waiting');
   const [solid, setSolid] = useState(false);
-  const [gl] = useState(webglOK);
   const open = useStore((s) => s.open);
   const focus = useStore((s) => s.focus);
+  const sceneReady = scene === 'ready';
+  const onSceneReady = useCallback(() => setScene((state) => state === 'loading' ? 'ready' : state), []);
+  const onSceneUnavailable = useCallback(() => setScene('unavailable'), []);
 
   useEffect(() => {
     initScroll();
@@ -100,29 +104,33 @@ export default function App() {
     return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
   }, []);
 
-  // no WebGL (or it failed): drop the loader straight away and show the grid
-  useEffect(() => { if (!gl) setReady(true); const t = setTimeout(() => setReady(true), 6000); return () => clearTimeout(t); }, [gl]);
+  useEffect(() => {
+    // Leave a paint for the HTML before probing the GPU and importing the scene.
+    let frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => setScene(webglOK() ? 'loading' : 'unavailable'));
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
 
   const accent = projects[focus].accent;
 
   return (
-    <div className={gl ? '' : 'no-gl'} style={{ '--a': accent }}>
+    <div style={{ '--a': accent }}>
       <div className="aurora" aria-hidden="true" />
-      {gl && (
-        <div className="stage">
-          <Suspense fallback={null}>
-            <Scene onReady={() => setReady(true)} active={!open} />
-          </Suspense>
+      {(scene === 'loading' || sceneReady) && (
+        <div className={`stage${sceneReady ? ' is-ready' : ''}`} aria-hidden="true">
+          <SceneBoundary onUnavailable={onSceneUnavailable}>
+            <Suspense fallback={null}>
+              <Scene onReady={onSceneReady} onUnavailable={onSceneUnavailable} active={!open} />
+            </Suspense>
+          </SceneBoundary>
         </div>
       )}
       <div className="grain" aria-hidden="true" />
-      <div className={`loader ${ready ? 'done' : ''}`} role="status" aria-live="polite" aria-hidden={ready}>
-        <div className="loader-mark"><div className="loader-ring" /><p>Loading portfolio</p></div>
-      </div>
 
       <Nav solid={solid} />
       <main inert={open ? '' : undefined}>
-        <Hero />
+        <Hero interactive={sceneReady} />
         <div className="panel">
           <Grid />
           <Reel />
