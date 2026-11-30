@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from 'react';
 import { profile, projects, stats, skills } from './data';
 import { useStore, syncFromHash } from './store';
 import { ring } from './lib/ring';
@@ -74,9 +74,13 @@ function Contact() {
 export default function App() {
   const [scene, setScene] = useState('waiting');
   const [solid, setSolid] = useState(false);
+  const [heroVisible, setHeroVisible] = useState(false);
+  const [tabVisible, setTabVisible] = useState(() => !document.hidden);
+  const hero = useRef(null);
   const open = useStore((s) => s.open);
   const focus = useStore((s) => s.focus);
   const sceneReady = scene === 'ready';
+  const sceneActive = heroVisible && tabVisible && !open;
   const onSceneReady = useCallback(() => setScene((state) => state === 'loading' ? 'ready' : state), []);
   const onSceneUnavailable = useCallback(() => setScene('unavailable'), []);
 
@@ -94,23 +98,34 @@ export default function App() {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(() => {
         const h = innerHeight || 800;
+        const bounds = hero.current?.getBoundingClientRect();
         ring.scroll = Math.min(1, Math.max(0, scrollY / h));
         setSolid(scrollY > 40);
+        setHeroVisible(Boolean(bounds && bounds.bottom > 0 && bounds.top < h));
       });
     };
+    const visibility = () => setTabVisible(!document.hidden);
     on();
+    visibility();
     addEventListener('scroll', on, { passive: true });
     addEventListener('resize', on);
-    return () => { removeEventListener('scroll', on); removeEventListener('resize', on); cancelAnimationFrame(raf); };
+    document.addEventListener('visibilitychange', visibility);
+    return () => {
+      removeEventListener('scroll', on);
+      removeEventListener('resize', on);
+      document.removeEventListener('visibilitychange', visibility);
+      cancelAnimationFrame(raf);
+    };
   }, []);
 
   useEffect(() => {
+    if (!sceneActive || scene !== 'waiting') return;
     // Leave a paint for the HTML before probing the GPU and importing the scene.
     let frame = requestAnimationFrame(() => {
       frame = requestAnimationFrame(() => setScene(webglOK() ? 'loading' : 'unavailable'));
     });
     return () => cancelAnimationFrame(frame);
-  }, []);
+  }, [scene, sceneActive]);
 
   const accent = projects[focus].accent;
 
@@ -118,10 +133,10 @@ export default function App() {
     <div style={{ '--a': accent }}>
       <div className="aurora" aria-hidden="true" />
       {(scene === 'loading' || sceneReady) && (
-        <div className={`stage${sceneReady ? ' is-ready' : ''}`} aria-hidden="true">
+        <div className={`stage${sceneReady && heroVisible ? ' is-ready' : ''}`} aria-hidden="true">
           <SceneBoundary onUnavailable={onSceneUnavailable}>
             <Suspense fallback={null}>
-              <Scene onReady={onSceneReady} onUnavailable={onSceneUnavailable} active={!open} />
+              <Scene onReady={onSceneReady} onUnavailable={onSceneUnavailable} active={sceneActive} />
             </Suspense>
           </SceneBoundary>
         </div>
@@ -130,7 +145,7 @@ export default function App() {
 
       <Nav solid={solid} />
       <main inert={open ? '' : undefined}>
-        <Hero interactive={sceneReady} />
+        <Hero heroRef={hero} interactive={sceneReady} visible={heroVisible} />
         <div className="panel">
           <Grid />
           <Reel />

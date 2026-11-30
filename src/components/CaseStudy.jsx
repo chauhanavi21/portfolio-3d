@@ -95,6 +95,7 @@ export default function CaseStudy() {
                 <motion.img
                   key={p.slug}
                   src={p.image.cover.src} alt={`${p.title} screenshot`} width="1600" height="1000"
+                  fetchPriority="high" decoding="async"
                   initial={{ scale: 1.12 }} animate={{ scale: 1 }} transition={{ duration: 1.4, ease }}
                 />
               </div>
