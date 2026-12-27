@@ -135,6 +135,7 @@ export default function Hero({ heroRef, interactive, visible }) {
 
       <div className="hero-bottom">
         <div className="focus-card" aria-live="polite">
+          <div className="lead-num"><b>{p.proof[0].v}</b><span>{p.proof[0].l}</span></div>
           <div className="k">{p.kicker}</div>
           <h2>{p.title}</h2>
           <p>{p.summary}</p>

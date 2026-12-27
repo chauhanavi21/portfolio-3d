@@ -11,6 +11,18 @@
   --pad: clamp(18px, 4.2vw, 64px);
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   color-scheme: dark;
+
+  /* 8-point grid */
+  --s1: 8px; --s2: 16px; --s3: 24px; --s4: 32px; --s6: 48px; --s8: 64px; --s12: 96px; --s16: 128px;
+
+  /* Type scale, 1.25 ratio (line-heights sit on the 8px grid) */
+  --fs-caption: 12px; --fs-small: 14px; --fs-body: 16px; --fs-lead: 20px;
+  --fs-h4: 24px; --fs-h3: 32px; --fs-h2: 40px; --fs-h1: 56px;
+
+  /* Layered glass */
+  --glass-fill: rgba(14, 14, 16, 0.66);
+  --glass-edge: rgba(255, 255, 255, 0.14);
+  --glass-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 16px -8px rgba(0, 0, 0, 0.55), 0 32px 64px -24px rgba(0, 0, 0, 0.65);
 }
 .glass { background: rgba(14, 14, 16, 0.92); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
@@ -41,6 +53,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .stage.is-ready { opacity: 1; }
 .stage canvas { width: 100%; height: 100%; display: block; }
 .aurora {
+  overflow: hidden;
   position: fixed; inset: 0; z-index: -1; pointer-events: none;
   background:
     radial-gradient(55vmax 45vmax at 85% -15%, color-mix(in srgb, var(--a) 16%, transparent), transparent 62%),
@@ -48,6 +61,21 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
     var(--bg);
   transition: background 0.8s var(--ease);
 }
+/* Ambient light: a slow drifting pool in the project's accent, plus a cool counter-light. Gradients only, compositor-driven. */
+.aurora::before, .aurora::after { content: ''; position: absolute; border-radius: 50%; will-change: transform; }
+.aurora::before {
+  width: 60vmax; height: 60vmax; left: -15vmax; top: 20vh;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--a) 14%, transparent), transparent);
+  animation: light-a 36s ease-in-out infinite;
+}
+.aurora::after {
+  width: 50vmax; height: 50vmax; right: -12vmax; bottom: -10vmax;
+  background: radial-gradient(closest-side, rgba(70, 130, 255, 0.10), transparent);
+  animation: light-b 44s ease-in-out infinite;
+}
+@keyframes light-a { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(14vmax, -8vmax, 0); } }
+@keyframes light-b { 0%, 100% { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(-12vmax, -10vmax, 0); } }
+
 .grain {
   position: fixed; inset: 0; z-index: 60; pointer-events: none; opacity: 0.05; mix-blend-mode: overlay;
   background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
@@ -100,10 +128,16 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .drag-layer { position: absolute; left: 0; right: 0; top: 25%; bottom: 25%; z-index: 3; touch-action: pan-y; cursor: grab; pointer-events: auto !important; outline-offset: -8px; user-select: none; -webkit-user-select: none; }
 .drag-layer.grabbing { cursor: grabbing; }
 .hero-bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; position: relative; z-index: 4; }
-.focus-card { max-width: 520px; }
+.focus-card { max-width: 520px; padding: var(--s3); border-radius: 24px; background: rgba(14, 14, 16, 0.92); border: 1px solid var(--glass-edge); box-shadow: var(--glass-shadow); }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .focus-card { background: var(--glass-fill); backdrop-filter: blur(24px) saturate(1.4); -webkit-backdrop-filter: blur(24px) saturate(1.4); }
+}
+.lead-num { display: flex; align-items: baseline; gap: var(--s2); margin-bottom: var(--s2); }
+.lead-num b { font: 700 var(--fs-h1)/64px var(--display); letter-spacing: -0.045em; color: var(--a); font-variant-numeric: tabular-nums; transition: color 0.5s; }
+.lead-num span { font: 500 var(--fs-small)/24px var(--display); color: var(--muted); }
 .focus-card .k { font: 500 12px var(--display); letter-spacing: 0.18em; text-transform: uppercase; color: var(--a); transition: color 0.5s; }
 .focus-card h2 { margin: 4px 0 8px; font: 700 clamp(26px, 3.4vw, 40px)/1.05 var(--display); letter-spacing: -0.03em; }
-.focus-card p { margin: 0 0 16px; color: var(--muted); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.focus-card p { margin: 0 0 var(--s2); color: var(--muted); font-size: 15px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .hero-actions button.cta { background: var(--a); color: #000000; }
 .ring-ctl { display: flex; align-items: center; gap: 14px; }
@@ -122,6 +156,10 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
   .hero-bottom { flex-direction: column; align-items: stretch; gap: 16px; }
   .ring-ctl { justify-content: space-between; }
   .tag { display: none; }
+  .focus-card { padding: var(--s2); }
+  .lead-num { margin-bottom: var(--s1); }
+  .lead-num b { font-size: var(--fs-h2); line-height: 48px; }
+  .focus-card p { -webkit-line-clamp: 2; }
   .hint { bottom: auto; top: calc(25% + 6px); font-size: 11px; letter-spacing: 0.16em; }
   .drag-layer { top: 22%; bottom: 36%; }
 }
