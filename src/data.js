@@ -4,8 +4,6 @@ export const profile = {
   name: 'Avi Chauhan',
   role: 'Software engineer',
   tagline: 'I build full-stack products, AI agents and cloud systems.',
-  intro:
-    'Nineteen projects, from a multi-tenant SaaS platform and emergency-relief dispatch to a handwriting model that runs in the browser. Drag the ring, pick one, and read how it works.',
   email: 'chauhanavi2311@gmail.com',
   github: 'https://github.com/chauhanavi21',
   linkedin: 'https://www.linkedin.com/in/developeravichauhan',

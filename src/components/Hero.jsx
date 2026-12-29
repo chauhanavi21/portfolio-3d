@@ -118,7 +118,7 @@ export default function Hero({ heroRef, interactive, visible }) {
           <span>Things I’ve</span>{' '}
           <span className="grad">built.</span>
         </h1>
-        <p className="tag">{profile.intro}</p>
+        <p className="tag">{profile.tagline}</p>
       </div>
       <div className={`hero-preview${interactive ? ' is-hidden' : ''}`} aria-hidden="true">
         <img src={p.image.cover.thumb} alt="" width="800" height="500" fetchPriority={interactive ? 'low' : 'high'} decoding="async" />
@@ -134,10 +134,11 @@ export default function Hero({ heroRef, interactive, visible }) {
       )}
 
       <div className="hero-bottom">
-        <div className="focus-card" aria-live="polite">
-          <div className="lead-num"><b>{p.proof[0].v}</b><span>{p.proof[0].l}</span></div>
-          <div className="k">{p.kicker}</div>
-          <h2>{p.title}</h2>
+        <div className="focus-card glass">
+          <div aria-live="polite" aria-atomic="true">
+            <div className="lead-num"><b>{p.proof[0].v}</b><span>{p.proof[0].l}</span></div>
+            <h2>{p.title}</h2>
+          </div>
           <p>{p.summary}</p>
           <div className="hero-actions">
             <button className="cta" onClick={() => openProject(p.slug)}>Open case study <Arrow /></button>
