@@ -106,14 +106,14 @@ export default function CaseStudy() {
                 variants={{ s: { transition: { staggerChildren: 0.07, delayChildren: 0.25 } } }}
               >
                 {[
-                  <div className="cs-title" key="t">
+                  <div className="cs-title glass" key="t">
                     <div className="k">{p.kicker} · {p.year}</div>
                     <h2>{p.title}</h2>
                     <p className="lead">{p.summary}</p>
                   </div>,
-                  <div className="proof" key="pr">
-                    {p.proof.map((x) => <div key={x.l}><b>{x.v}</b><span>{x.l}</span></div>)}
-                  </div>,
+                  <dl className="proof" key="pr">
+                    {p.proof.map((x) => <div key={x.l}><dt>{x.l}</dt><dd>{x.v}</dd></div>)}
+                  </dl>,
                   <div className="story" key="st"><p>{p.story}</p></div>,
                   <div className="cols" key="c">
                     <div className="block"><h3>What it does</h3><ul>{p.does.map((x) => <li key={x}>{x}</li>)}</ul></div>

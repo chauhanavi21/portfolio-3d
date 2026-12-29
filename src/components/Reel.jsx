@@ -20,8 +20,8 @@ export default function Reel() {
   return (
     <section className="reel-sec" aria-labelledby="reel-h">
       <Reveal className="wrap reel-head">
-        <h2 id="reel-h">A look at the screens.</h2>
-        <p>Real screenshots from every build. Tap one to open its project.</p>
+        <h2 id="reel-h">Project screenshots</h2>
+        <p>Choose a screenshot to open its case study.</p>
       </Reveal>
       {rows.map((row, r) => (
         <div className={`reel ${r ? 'rev' : ''}`} key={r}>

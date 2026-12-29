@@ -48,8 +48,8 @@ export default function Grid() {
   return (
     <section className="wrap" id="work" aria-labelledby="work-h">
       <div className="sec-head">
-        <h2 id="work-h">Every project, up close.</h2>
-        <p>Real apps I designed, built and tested. Open any card for the story, how it works, the numbers I measured and screenshots.</p>
+        <h2 id="work-h">{projects.length} projects</h2>
+        <p>Filter by area or open a case study for the implementation, measurements and screenshots.</p>
       </div>
       <div className="chips" role="group" aria-label="Filter projects">
         {categories.map((c) => (

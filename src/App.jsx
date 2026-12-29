@@ -39,8 +39,8 @@ function About() {
     <section className="wrap" id="about" aria-labelledby="about-h">
       <div className="about">
         <Reveal>
-          <h2 id="about-h">Software engineer, building across the stack.</h2>
-          <p>I like finishing things. Each project here runs for real: it has data, sign-in, permissions and tests, and I have checked it on phone, tablet and desktop widths. I work in Java, .NET, TypeScript and Python, and I enjoy the moments where the interface, the server and the database agree with each other.</p>
+          <h2 id="about-h">About me</h2>
+          <p>I work in Java, .NET, TypeScript and Python. These projects range from production-style web applications to browser models, product demos and engineering labs.</p>
           <div className="stats">
             {stats.map((s) => <div className="stat" key={s.l}><b>{s.v.toLocaleString()}</b><span>{s.l}</span></div>)}
           </div>
@@ -58,8 +58,8 @@ function Contact() {
   return (
     <section className="wrap contact" id="contact" aria-labelledby="contact-h">
       <Reveal>
-        <h2 id="contact-h">Let’s build something good.</h2>
-        <p>Open to software engineering roles and interesting projects. Email is the fastest way to reach me.</p>
+        <h2 id="contact-h">Contact</h2>
+        <p>Open to software engineering roles and project work.</p>
         <div className="row">
           <a className="cta" href={`mailto:${profile.email}`}>{profile.email}</a>
           <a className="cta ghost" href={profile.resume} target="_blank" rel="noopener noreferrer">Resume</a>
