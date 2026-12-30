@@ -1,0 +1,125 @@
+<div [style.--a]="accent()">
+  <div class="aurora" aria-hidden="true"></div>
+  @if (status() === 'loading' || ready()) {
+    <div #stage class="stage" [class.is-ready]="ready() && heroVisible()" aria-hidden="true"></div>
+  }
+  <div class="grain" aria-hidden="true"></div>
+
+  <nav class="nav" [class.solid]="solid()" [attr.inert]="state.open() ? '' : null" aria-label="Main">
+    <a class="logo" href="#top" (click)="scroll('#top', $event)"><i>AC</i> Avi Chauhan</a>
+    <div class="links">
+      <button class="hide-s" (click)="scroll('#work')">Work</button>
+      <button class="hide-s" (click)="scroll('#about')">About</button>
+      <a class="hide-s" [href]="profile.github" target="_blank" rel="noopener noreferrer">GitHub</a>
+      <button class="cta" (click)="scroll('#contact')">Contact</button>
+    </div>
+  </nav>
+
+  <main [attr.inert]="state.open() ? '' : null">
+    <header portfolioHero #hero [interactive]="ready()" [visible]="heroVisible()"></header>
+    <div class="panel">
+      <section class="wrap" id="work" aria-labelledby="work-h">
+        <div class="sec-head">
+          <h2 id="work-h">{{ projects.length }} projects</h2>
+          <p>Filter by area or open a case study for the implementation, measurements and screenshots.</p>
+        </div>
+
+        <div class="chips" role="group" aria-label="Filter projects">
+          @for (category of categories; track category) {
+            <button class="chip" [attr.aria-pressed]="filter() === category" (click)="filter.set(category)">
+              {{ category }}
+            </button>
+          }
+        </div>
+        <div class="grid">
+          @for (project of filtered(); track project.slug) {
+            <div animate.enter="grid-enter" animate.leave="grid-leave">
+              <button class="card" portfolioTilt="card" [attr.data-card]="project.slug"
+                [style.--a]="project.accent" (click)="state.openProject(project.slug)"
+                [attr.aria-label]="project.title + ': ' + project.kicker + '. Open case study'">
+                <div class="shot">
+                  <img [src]="project.image.cover.thumb" alt="" loading="lazy" decoding="async" width="800" height="500" />
+                </div>
+                <span class="arrow" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+                </span>
+                <div class="body">
+                  <div class="k">{{ project.kicker }}</div>
+                  <h3>{{ project.title }}</h3>
+                  <p>{{ project.summary }}</p>
+                  <div class="tags">
+                    @for (technology of project.stack.slice(0, 4); track technology) {
+                      <span>{{ technology }}</span>
+                    }
+                  </div>
+                </div>
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="reel-sec" aria-labelledby="reel-h">
+        <div class="wrap reel-head" [portfolioReveal]="0">
+          <h2 id="reel-h">Project screenshots</h2>
+          <p>Choose a screenshot to open its case study.</p>
+        </div>
+        @for (row of rows; track $index; let rowIndex = $index) {
+          <div class="reel" [class.rev]="rowIndex === 1">
+            <div class="reel-track">
+              @for (copy of [0, 1]; track copy) {
+                <div class="reel-set" [attr.aria-hidden]="copy === 1">
+                  @for (image of row; track image.key) {
+                    <button class="reel-item" [style.--a]="image.accent" (click)="state.openProject(image.slug)"
+                      [attr.tabindex]="copy === 1 ? -1 : 0" [attr.aria-label]="image.title + ': open case study'">
+                      <img [src]="image.src" alt="" [width]="image.w" [height]="image.h" loading="lazy" decoding="async" />
+                      <span>{{ image.title }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+      </section>
+
+      <section class="wrap" id="about" aria-labelledby="about-h">
+        <div class="about">
+          <div [portfolioReveal]="0">
+            <h2 id="about-h">About me</h2>
+            <p>I work in Java, .NET, TypeScript and Python. These projects range from production-style web applications to browser models, product demos and engineering labs.</p>
+            <div class="stats">
+              @for (stat of stats; track stat.l) {
+                <div class="stat"><b>{{ stat.v.toLocaleString() }}</b><span>{{ stat.l }}</span></div>
+              }
+            </div>
+          </div>
+          <div [portfolioReveal]="0.12">
+            <h3 class="skill-title">Tools I reach for</h3>
+            <div class="skill-cloud">
+              @for (skill of skills; track skill) {
+                <span>{{ skill }}</span>
+              }
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap contact" id="contact" aria-labelledby="contact-h">
+        <div [portfolioReveal]="0">
+          <h2 id="contact-h">Contact</h2>
+          <p>Open to software engineering roles and project work.</p>
+          <div class="row">
+            <a class="cta" [href]="'mailto:' + profile.email">{{ profile.email }}</a>
+            <a class="cta ghost" [href]="profile.resume" target="_blank" rel="noopener noreferrer">Resume</a>
+            <a class="cta ghost" [href]="profile.github" target="_blank" rel="noopener noreferrer">GitHub</a>
+            <a class="cta ghost" [href]="profile.linkedin" target="_blank" rel="noopener noreferrer">LinkedIn</a>
+          </div>
+        </div>
+      </section>
+      <footer class="foot">&copy; {{ year }} Avi Chauhan &middot; Built with Angular and Three.js</footer>
+    </div>
+  </main>
+
+  <portfolio-case-study />
+</div>

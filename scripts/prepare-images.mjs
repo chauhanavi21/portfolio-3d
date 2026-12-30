@@ -1,9 +1,18 @@
 // Collects real screenshots from each project (plus the ones in raw/) and writes optimised WebP to public/projects/<slug>/.
 import sharp from 'sharp';
 import { mkdirSync, existsSync, rmSync } from 'node:fs';
-import { basename } from 'node:path';
-const ROOT = new URL('../../', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1').replaceAll('%20', ' ');
-const R = (p) => ROOT + p;
+import { basename, dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const repoDir = dirname(dirname(fileURLToPath(import.meta.url)));
+const parentDir = dirname(repoDir);
+const workspaceDir = basename(parentDir) === basename(repoDir) ? dirname(parentDir) : parentDir;
+
+const resolveSource = (relativePath) => {
+  const [project, ...segments] = relativePath.split('/');
+  const projectDir = project === 'portfolio-3d' ? repoDir : join(workspaceDir, project);
+  return join(projectDir, ...segments);
+};
 const SRC = {
   'sales-dashboard': { cover: 'java_p/docs/screenshots/02-admin-dashboard.png', shots: ['java_p/docs/screenshots/03-sales-top-customers.png','java_p/docs/screenshots/05-orders-bulk-actions.png','java_p/docs/screenshots/21-dark-sales.png','java_p/docs/screenshots/12-tasks.png','java_p/docs/screenshots/13-order-with-items.png','java_p/docs/screenshots/15-products-stock.png','java_p/docs/screenshots/22-dark-orders.png','java_p/docs/screenshots/11-daily-report.png'], phone: 'java_p/docs/screenshots/31-phone-dashboard.png' },
   'reliefops': { cover: 'reliefops/docs/screenshots/overview.png', shots: ['reliefops/docs/screenshots/dispatches.png','reliefops/docs/screenshots/login.png'], phone: 'reliefops/docs/screenshots/mobile.png' },
@@ -25,14 +34,14 @@ const SRC = {
   'quoteline': { cover: 'jane street/quoteline/docs/hero.png', shots: ['jane street/quoteline/docs/order-book.png','jane street/quoteline/docs/market-maker.png','jane street/quoteline/docs/etf.png','jane street/quoteline/docs/hedging.png','jane street/quoteline/docs/risk-light.png'], phone: null },
   'portfolio-2d': { cover: 'portfolio/screenshots/hero.png', shots: ['portfolio/screenshots/work.png','portfolio/screenshots/skills.png','portfolio/screenshots/process.png','portfolio/screenshots/impact.png','portfolio/screenshots/experience.png','portfolio/screenshots/education.png'], phone: 'portfolio/screenshots/mobile.png' },
 };
-const out = new URL('../public/projects/', import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1').replaceAll('%20', ' ');
+const out = fileURLToPath(new URL('../public/projects/', import.meta.url));
 if (existsSync(out)) rmSync(out, { recursive: true });
 const manifest = {};
 for (const [slug, s] of Object.entries(SRC)) {
   mkdirSync(out + slug, { recursive: true });
   manifest[slug] = { cover: null, shots: [], phone: null };
   const conv = async (rel, name, w) => {
-    const file = R(rel);
+    const file = resolveSource(rel);
     if (!existsSync(file)) { console.log('MISSING', rel); return null; }
     const meta = await sharp(file).metadata();
     const ratio = meta.height / meta.width;
@@ -44,7 +53,7 @@ for (const [slug, s] of Object.entries(SRC)) {
     return { src: `/projects/${slug}/${name}.webp`, w: m.width, h: m.height, portrait: m.height / m.width > 1.2 };
   };
   // uniform 16:10 hero + ring thumbnail (top-aligned crop keeps headers/nav in frame)
-  const cf = R(s.cover);
+  const cf = resolveSource(s.cover);
   await sharp(cf).resize(1600, 1000, { fit: 'cover', position: 'top' }).webp({ quality: 84 }).toFile(`${out}${slug}/cover.webp`);
   await sharp(cf).resize(800, 500, { fit: 'cover', position: 'top' }).webp({ quality: 80 }).toFile(`${out}${slug}/thumb.webp`);
   manifest[slug].cover = { src: `/projects/${slug}/cover.webp`, thumb: `/projects/${slug}/thumb.webp`, w: 1600, h: 1000 };

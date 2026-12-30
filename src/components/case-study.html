@@ -1,0 +1,104 @@
+<ng-template #icon let-path>
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path [attr.d]="path" /></svg>
+</ng-template>
+
+@if (project(); as item) {
+  <div class="cs-scrim" aria-hidden="true" animate.enter="scrim-enter" animate.leave="scrim-leave" (click)="state.closeProject()"></div>
+  <div #shell class="cs-shell" [style.--a]="item.accent" role="dialog" aria-modal="true"
+    [attr.aria-label]="item.title + ' case study'"
+    (animate.enter)="transition($event, false)" (animate.leave)="transition($event, true)">
+    <div #scroller class="cs-scroll" data-lenis-prevent>
+      <div class="cs-bar">
+        <button #closeButton class="round" (click)="state.closeProject()" aria-label="Close case study">
+          <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'M18 6 6 18M6 6l12 12' }" />
+        </button>
+        <div style="display: flex; gap: 8px;">
+          <button class="round" (click)="state.openProject(previous().slug)" aria-label="Previous project">
+            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'M19 12H5M11 6l-6 6 6 6' }" />
+          </button>
+          <button class="round" (click)="state.openProject(next().slug)" aria-label="Next project">
+            <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'M5 12h14M13 6l6 6-6 6' }" />
+          </button>
+        </div>
+      </div>
+
+      @for (current of [item]; track current.slug) {
+        <div class="cs-hero">
+          <img [src]="current.image.cover.src" [alt]="current.title + ' screenshot'" width="1600" height="1000"
+            fetchpriority="high" decoding="async" animate.enter="cs-hero-enter" />
+        </div>
+
+        <div class="cs-body" animate.enter="cs-body-enter">
+          <div class="cs-title glass">
+            <div class="k">{{ current.kicker }} &middot; {{ current.year }}</div>
+            <h2>{{ current.title }}</h2>
+            <p class="lead">{{ current.summary }}</p>
+          </div>
+          <dl class="proof">
+            @for (item of current.proof; track item.l) {
+              <div><dt>{{ item.l }}</dt><dd>{{ item.v }}</dd></div>
+            }
+          </dl>
+          <div class="story"><p>{{ current.story }}</p></div>
+          <div class="cols">
+            <div class="block">
+              <h3>What it does</h3>
+              <ul>
+                @for (feature of current.does; track feature) { <li>{{ feature }}</li> }
+              </ul>
+            </div>
+            <div class="block">
+              <h3>How it&rsquo;s built</h3>
+              <ul>
+                @for (detail of current.built; track detail) { <li>{{ detail }}</li> }
+              </ul>
+            </div>
+          </div>
+          <div class="tags cs-tags">
+            @for (technology of current.stack; track technology) {
+              <span>{{ technology }}</span>
+            }
+          </div>
+
+          @if (wide().length) {
+            <div class="gallery">
+              @for (image of wide(); track image.src) {
+                <figure portfolioTilt="image">
+                  <img [src]="image.src" [alt]="current.title + ' screen ' + ($index + 1)"
+                    [width]="image.w" [height]="image.h" loading="lazy" decoding="async" />
+                </figure>
+              }
+            </div>
+          }
+          @if (tall().length) {
+            <div class="phones">
+              @for (image of tall(); track image.src) {
+                <figure class="phone-wrap" portfolioTilt="image">
+                  <div class="phone">
+                    <img [src]="image.src" [alt]="current.title + ' on a phone, view ' + ($index + 1)"
+                      [width]="image.w" [height]="image.h" loading="lazy" decoding="async" />
+                  </div>
+                </figure>
+              }
+            </div>
+          }
+          @if (current.note) { <p class="note">{{ current.note }}</p> }
+
+          <div class="cs-links">
+            @if (current.repo) {
+              <a class="cta" [href]="current.repo" target="_blank" rel="noopener noreferrer">
+                View on GitHub <ng-container *ngTemplateOutlet="icon; context: { $implicit: 'M7 17 17 7M8 7h9v9' }" />
+              </a>
+            } @else {
+              <span class="note" style="margin: 0;">Source is in a private repository. Happy to walk through it.</span>
+            }
+          </div>
+          <nav class="cs-nav" aria-label="More projects">
+            <button (click)="state.openProject(previous().slug)"><small>Previous</small><b>{{ previous().title }}</b></button>
+            <button (click)="state.openProject(next().slug)"><small>Next</small><b>{{ next().title }}</b></button>
+          </nav>
+        </div>
+      }
+    </div>
+  </div>
+}

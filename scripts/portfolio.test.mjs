@@ -2,16 +2,16 @@ import assert from 'node:assert/strict';
 import { after, before, test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import puppeteer from 'puppeteer-core';
-import { preview } from 'vite';
+import { startPreview } from './preview.mjs';
 
 const desktop = { width: 1280, height: 800 };
 const phone = { width: 390, height: 844, deviceScaleFactor: 2, isMobile: true, hasTouch: true };
-const sceneRequest = (request) => /\/assets\/Scene-[^/]+\.js$/.test(new URL(request.url()).pathname);
+const sceneRequest = (request) => /\/scene-[^/]+\.js$/i.test(new URL(request.url()).pathname);
 let server, browser, origin;
 
 before(async () => {
-  server = await preview({ logLevel: 'error', preview: { host: '127.0.0.1', port: 0 } });
-  origin = `http://127.0.0.1:${server.httpServer.address().port}`;
+  server = await startPreview({ port: 0 });
+  origin = `http://127.0.0.1:${server.address().port}`;
   const chrome = process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : { channel: 'chrome' };
   browser = await puppeteer.launch({
     ...chrome,
@@ -21,7 +21,7 @@ before(async () => {
 
 after(async () => {
   await browser?.close();
-  await server?.close();
+  if (server) await new Promise((resolve, reject) => server.close(error => error ? reject(error) : resolve()));
 });
 
 async function pageFor(t, viewport = desktop) {
@@ -163,4 +163,60 @@ test('3D drawing pauses outside the hero, in a hidden tab and behind a case stud
   });
   await page.waitForSelector('.stage', { hidden: true });
   assert.ok(await page.$('.hero-preview:not(.is-hidden)'));
+});
+
+test('category filters and history preserve the case-study dialog and restore focus', async (t) => {
+  const page = await pageFor(t);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await page.evaluateOnNewDocument(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (kind, ...options) {
+      return kind === 'webgl2' ? null : getContext.call(this, kind, ...options);
+    };
+  });
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+
+  const aiFilter = '#work .chip:nth-child(3)';
+  await page.click(aiFilter);
+  assert.equal(await page.$eval(aiFilter, button => button.textContent.trim()), 'AI');
+  assert.equal(await page.$eval(aiFilter, button => button.getAttribute('aria-pressed')), 'true');
+  assert.equal(await page.$('#work [data-card="halo"]'), null);
+
+  const card = '#work [data-card="inkcomplete"]';
+  await page.click(card);
+  await page.waitForSelector('[role="dialog"][aria-label="InkComplete case study"]');
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Close case study');
+  assert.equal(new URL(page.url()).hash, '#/p/inkcomplete');
+
+  await page.keyboard.down('Shift');
+  await page.keyboard.press('Tab');
+  await page.keyboard.up('Shift');
+  assert.equal(await page.evaluate(() => document.activeElement.matches('.cs-nav button:last-child')), true);
+
+  await page.click('[role="dialog"] [aria-label="Next project"]');
+  await page.waitForFunction(() => location.hash !== '#/p/inkcomplete');
+  await page.evaluate(() => history.back());
+  await page.waitForSelector('[role="dialog"]', { hidden: true });
+  await page.waitForFunction(selector => document.activeElement?.matches(selector), {}, card);
+  assert.equal(new URL(page.url()).hash, '');
+});
+
+test('dragging the actual WebGL ring changes selection and raycast clicks open its case study', async (t) => {
+  const page = await pageFor(t);
+  await page.emulateMediaFeatures([{ name: 'prefers-reduced-motion', value: 'reduce' }]);
+  await page.goto(origin, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('.stage.is-ready');
+  assert.equal(await page.$eval('.hero h1', heading => heading.textContent.trim()), 'Things I\u2019ve built.');
+
+  const before = await page.$eval('.count b', number => number.textContent);
+  await page.mouse.move(850, 436);
+  await page.mouse.down();
+  await page.mouse.move(660, 436, { steps: 12 });
+  await page.mouse.up();
+  await page.waitForFunction(start => document.querySelector('.count b')?.textContent !== start, {}, before);
+
+  const selected = await page.$eval('.focus-card h2', heading => heading.textContent.trim());
+  await page.mouse.click(640, 430);
+  await page.waitForSelector('[role="dialog"] h2');
+  assert.equal(await page.$eval('[role="dialog"] h2', heading => heading.textContent.trim()), selected);
 });
