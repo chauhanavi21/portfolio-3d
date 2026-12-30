@@ -4,3 +4,4 @@ raw
 tools
 *.log
 .DS_Store
+.angular/

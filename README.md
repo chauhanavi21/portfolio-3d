@@ -6,7 +6,7 @@ Nineteen projects: SaaS, clinic and compliance back-ends in .NET and Java, relie
 
 ## Run it
 
-Needs Node 20+.
+Supported Node.js versions: `^22.22.3 || ^24.15.0 || >=26.0.0`.
 
 ```sh
 npm install
@@ -23,17 +23,17 @@ Run `npm run test:browser` to build the site and check it in Chrome. Set `CHROME
 
 | Piece | What it does |
 | --- | --- |
-| `src/components/Scene.jsx` | React Three Fiber scene: ring of image cards (its radius grows with the number of projects so spacing stays even), floor glow, torus knot and wireframe, stars, offline studio lighting. |
-| `src/lib/ring.js` | Ring physics shared between the DOM and WebGL: drag, flick momentum, snap to the nearest card, idle spin. Plain mutable state, not React state, because it changes every frame. |
-| `src/components/Hero.jsx` | Pointer, touch, wheel and keyboard controls. A horizontal swipe spins the ring; a vertical swipe still scrolls the page. Taps are resolved with a raycast. |
-| `src/components/CaseStudy.jsx` | Shared-element transition: the dialog grows from the card's screen rectangle and shrinks back. Escape, the browser Back button and focus return all work. |
-| `src/components/Grid.jsx` | All projects as tilting 3D cards with an animated category filter. |
-| `src/data.js` | Every word of project copy. Add or edit a project here. |
+| `src/components/scene.ts` | Lazy Three.js scene: ring of image cards (its radius grows with the number of projects so spacing stays even), floor glow, torus knot and wireframe, stars, offline studio lighting. |
+| `src/lib/ring.ts` | Ring physics shared between the DOM and WebGL: drag, flick momentum, snap to the nearest card, idle spin. Mutable ring physics run outside Angular; the selected project updates an Angular signal. |
+| `src/components/hero.ts` and `src/lib/ring-controls.ts` | Pointer, touch, wheel and keyboard controls. A horizontal swipe spins the ring; a vertical swipe still scrolls the page. Taps are resolved with a raycast. |
+| `src/components/case-study.ts` | Shared-element transition: the dialog grows from the card's screen rectangle and shrinks back. Escape, the browser Back button and focus return all work. |
+| `src/app.html` | All projects as tilting 3D cards with an animated category filter. |
+| `src/data.ts` | Every word of project copy. Add or edit a project here. |
 | `scripts/prepare-images.mjs` | Turns screenshots into optimised WebP and writes `src/images.json`. It reads from my local project folders, so it only runs on my machine; the generated images are committed, so you do not need it to run the site. |
 
 ## Adding or changing a project
 
-1. Add an entry to `raw` in `src/data.js` (slug, title, summary, story, does, built, stack, proof).
+1. Add an entry to `raw` in `src/data.ts` (slug, title, summary, story, does, built, stack, proof).
 2. Put its images in `public/projects/<slug>/` (`cover.webp`, `thumb.webp`, optional `shot-N.webp` and `phone.webp`) and list them in `src/images.json`.
 3. Run `npm run dev`.
 
@@ -59,4 +59,4 @@ Anything submitted to IBM, and plan-only or scaffold-only folders (`repostr`, `d
 
 ## Stack
 
-React 19, Vite, Three.js with React Three Fiber and drei, Motion, Lenis smooth scroll, Zustand.
+Angular 22 standalone components and signals, Three.js, Lenis smooth scroll, and CSS and Web Animations.

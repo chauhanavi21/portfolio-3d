@@ -252,7 +252,7 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 .rv.in { opacity: 1; transform: none; }
 
 /* ---------- case study ---------- */
-.cs-shell { position: fixed; z-index: 70; overflow: hidden; background: var(--bg2); will-change: top, left, width, height, border-radius; transform: translateZ(0); }
+.cs-shell { position: fixed; top: 0; left: 0; width: 100vw; height: 100dvh; z-index: 70; overflow: hidden; background: var(--bg2); will-change: top, left, width, height, border-radius; transform: translateZ(0); }
 .cs-scroll { position: absolute; inset: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: #333 transparent; }
 .cs-hero { position: relative; height: clamp(224px, 54svh, 640px); overflow: hidden; }
 .cs-hero img { width: 100%; height: 100%; object-fit: cover; object-position: top; }
@@ -311,4 +311,26 @@ button { font: inherit; color: inherit; cursor: pointer; background: none; borde
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; scroll-behavior: auto !important; }
   .rv { opacity: 1; transform: none; }
+}
+
+/* Angular enter and leave transitions. WebGL controls retain their separate animation loop. */
+.cs-scrim { position: fixed; inset: 0; z-index: 69; background: rgba(0, 0, 0, .75); }
+.cs-tags { margin-top: 28px; }
+figure[portfolioTilt] { transition: transform .35s var(--ease); }
+@keyframes portfolio-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes portfolio-grid { from { opacity: 0; transform: scale(.92) translateY(24px); } }
+@keyframes portfolio-lift { from { opacity: 0; transform: translateY(28px); } }
+@keyframes portfolio-art { from { transform: scale(1.12); } }
+@media (prefers-reduced-motion: no-preference) {
+  .grid-enter { animation: portfolio-grid .32s var(--ease) both; }
+  .grid-leave { animation: portfolio-grid .18s var(--ease) reverse both; }
+  .scrim-enter { animation: portfolio-fade .4s var(--ease) both; }
+  .scrim-leave { animation: portfolio-fade .4s var(--ease) reverse both; }
+  .cs-hero-enter { animation: portfolio-art 1.4s var(--ease) both; }
+  .cs-body-enter > :nth-child(-n+5) { animation: portfolio-lift .7s var(--ease) both; }
+  .cs-body-enter > :nth-child(1) { animation-delay: .25s; }
+  .cs-body-enter > :nth-child(2) { animation-delay: .32s; }
+  .cs-body-enter > :nth-child(3) { animation-delay: .39s; }
+  .cs-body-enter > :nth-child(4) { animation-delay: .46s; }
+  .cs-body-enter > :nth-child(5) { animation-delay: .53s; }
 }

@@ -1,5 +1,37 @@
 import images from './images.json';
 
+interface Screenshot {
+  src: string;
+  w: number;
+  h: number;
+  portrait: boolean;
+}
+
+interface ProjectImages {
+  cover: Omit<Screenshot, 'portrait'> & { thumb: string };
+  shots: Screenshot[];
+  phone: Screenshot | null;
+}
+
+interface ProjectDetails {
+  slug: string;
+  title: string;
+  kicker: string;
+  year: string;
+  cats: string[];
+  accent: string;
+  summary: string;
+  story: string;
+  does: string[];
+  built: string[];
+  stack: string[];
+  proof: { v: string; l: string }[];
+  repo?: string | null;
+  note?: string;
+}
+
+const projectImages: Record<string, ProjectImages> = images;
+
 export const profile = {
   name: 'Avi Chauhan',
   role: 'Software engineer',
@@ -18,7 +50,7 @@ export const categories = ['All', 'Full-stack', 'AI', 'E-commerce', '3D & Motion
  * `repo` is only set when the GitHub repository is public.
  * `proof` is a measured fact (tests, counts) so the card can show a number, not an adjective.
  */
-const raw = [
+const raw: ProjectDetails[] = [
   {
     slug: 'saas-platform',
     title: 'SaasPlatform',
@@ -504,7 +536,7 @@ const raw = [
 export const projects = raw.map((p, i) => ({
   ...p,
   index: i,
-  image: images[p.slug],
+  image: projectImages[p.slug],
 }));
 
 export const stats = [
